@@ -32,7 +32,7 @@ All injected components are stateless and thread-safe. Every component may call 
 | Representation | `CreateOrderRequest`, `OrderResponse`, `OrderEntity` | View of one Resource for one layer | — |
 | Data Context | `[Process]Context` | Immutable input bundle for one process; derived lookups yes, decisions no | — |
 | Plan | `[Process]Plan` | Instructions an Engine decided | — |
-| Controller / Consumer / Listener / Job | `[Resource]Controller`, `[MessageName]Consumer`, `[EventName]Listener`, `{JobType}JobHandler` (see Naming) | Invokers: protocol translation; map requests/responses to Resources | Handler; Data Accessor for plain CRUD only |
+| Controller / Consumer / Listener / Runner | `[Resource]Controller`, `[MessageName]Consumer`, `[EventName]Listener`, `{JobType}JobRunner` (see Naming) | Invokers: protocol translation; map requests/responses to Resources | Handler; Data Accessor for plain CRUD only |
 | Handler | `[UseCase]Handler` | One whole use case; owns its outcome (validation, not found, result) | Stage, Provider, Registry, Client, Processor, Engine, Data Accessor |
 | Stage | `[Name]Stage` | Self-committing part of a use case; returns a result describing what it did | Stage, Provider, Registry, Client, Processor, Engine, Data Accessor |
 | Provider | `[Context]Provider` or `[Data]Provider` | Gathers data, reads only; its contract says null vs throw when data is missing | Provider, Data Accessor (reads), Registry, Client, Processor, Engine |
@@ -81,5 +81,7 @@ Use cases return expected outcomes as results; faults are thrown.
 ## Naming
 
 - Name each class for its component role using the suffixes above. "Service" names an architectural boundary, so classes get a role suffix instead.
-- Framework-required names are exempt (`BackgroundService`, `DelegatingHandler`, `IExceptionHandler`). This includes `Foxen.Libraries.Jobs`: its `AddJobsFromAssemblies()` registers a job only when the class is named `{JobType}JobHandler`, so Job Invokers keep that suffix.
+- Framework-required names are exempt (`BackgroundService`, `DelegatingHandler`, `IExceptionHandler`).
+- `Foxen.Libraries.Jobs` 5.0+ `AddJobsFromAssemblies()` registers a job only when its class is named `{JobType}JobRunner` (an `IJobRunner`). Repos still on Jobs 4.x keep `{JobType}JobHandler` until they upgrade; mention the old name rather than renaming without the upgrade.
+- A Service Bus message Consumer implements `IServiceBusMessageConsumer` (Jobs.AzureServiceBus 5.0+). The queue loop that feeds it subclasses `ServiceBusQueueReceiver<TConsumer>`; it is hosting plumbing, not an Invoker, and is named `[Queue]QueueReceiver`.
 - In code that predates the taxonomy (`*Service`, `*Manager`, `*Resolver`), keep the existing names unless the task is the rename, and mention the mismatch.
